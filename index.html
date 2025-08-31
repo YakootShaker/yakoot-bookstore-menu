@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>قائمة أسعار الكتب – مكتبة Yakoot</title>
+  <style>
+    body{font-family:Tahoma,Arial,sans-serif;background:#f7f7f7;color:#222;margin:0;padding:20px;}
+    h1{text-align:center;color:#333;}
+    .card{background:#fff;border-radius:12px;box-shadow:0 2px 6px rgba(0,0,0,0.15);padding:20px;}
+    .controls{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:15px;}
+    input,select{padding:8px;border:1px solid #ccc;border-radius:6px;}
+    table{width:100%;border-collapse:collapse;}
+    th,td{padding:10px;border-bottom:1px solid #eee;text-align:right;}
+    th{background:#f0f0f0;}
+    tr:hover{background:#fafafa;}
+    .price{font-weight:bold;color:#007bff;}
+    .empty{text-align:center;padding:20px;color:#777;}
+  </style>
+</head>
+<body>
+  <h1>قائمة أسعار الكتب – مكتبة Yakoot</h1>
+
+  <div class="card">
+    <div class="controls">
+      <input id="search" placeholder="ابحث باسم الكتاب، المادة، الصف..." />
+      <select id="stage"><option value="">كل المراحل</option></select>
+      <select id="sort">
+        <option value="price-asc">السعر (تصاعدي)</option>
+        <option value="price-desc">السعر (تنازلي)</option>
+        <option value="name-asc">اسم الكتاب (أ-ي)</option>
+        <option value="name-desc">اسم الكتاب (ي-أ)</option>
+      </select>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>اسم الكتاب</th>
+          <th>المادة</th>
+          <th>الصف</th>
+          <th>المرحلة</th>
+          <th>السعر (ج.م)</th>
+          <th>السنة</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div id="empty" class="empty" style="display:none;">لا توجد نتائج مطابقة.</div>
+  </div>
+
+<script>
+  // بيانات تجريبية (تستبدلها لاحقًا بربط Google Sheets CSV)
+  const DATA = [
+    {name:"كتاب الامتحان", subject:"اللغة العربية", grade:"الثالث الإعدادي", stage:"الإعدادية", price:200, year:"2025"},
+    {name:"كتاب المعاصر", subject:"الرياضيات", grade:"الثاني الثانوي", stage:"الثانوية", price:250, year:"2025"},
+    {name:"كتاب جيم", subject:"اللغة الإنجليزية", grade:"الأول الثانوي", stage:"الثانوية", price:220, year:"2024"}
+  ];
+
+  const state = { data: DATA, filtered: DATA };
+
+  function render(){
+    const tbody = document.getElementById("rows");
+    tbody.innerHTML="";
+    if(!state.filtered.length){ document.getElementById("empty").style.display="block"; return; }
+    document.getElementById("empty").style.display="none";
+    state.filtered.forEach(b=>{
+      const tr=document.createElement("tr");
+      tr.innerHTML = `
+        <td>${b.name}</td>
+        <td>${b.subject}</td>
+        <td>${b.grade}</td>
+        <td>${b.stage}</td>
+        <td class="price">${b.price}</td>
+        <td>${b.year}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function applyFilters(){
+    const q=document.getElementById("search").value.trim().toLowerCase();
+    const stage=document.getElementById("stage").value;
+    const sort=document.getElementById("sort").value;
+    let arr=state.data.slice();
+    if(q){ arr=arr.filter(b=>[b.name,b.subject,b.grade].some(v=>v.toLowerCase().includes(q))); }
+    if(stage){ arr=arr.filter(b=>b.stage===stage); }
+    const [key,dir]=sort.split("-");
+    arr.sort((a,b)=>{
+      let cmp=0;
+      if(key==="price") cmp=a.price-b.price;
+      else if(key==="name") cmp=a.name.localeCompare(b.name,"ar");
+      return dir==="asc"?cmp:-cmp;
+    });
+    state.filtered=arr; render();
+  }
+
+  function hydrateStages(){
+    const stages=[...new Set(state.data.map(b=>b.stage))];
+    document.getElementById("stage").innerHTML='<option value=\"\">كل المراحل</option>'+stages.map(s=>`<option>${s}</option>`).join(\" \");
+  }
+
+  document.getElementById("search").addEventListener("input",applyFilters);
+  document.getElementById("stage").addEventListener("change",applyFilters);
+  document.getElementById("sort").addEventListener("change",applyFilters);
+
+  hydrateStages();
+  render();
+</script>
+</body>
+</html>
